@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Программы — Интерпретатор Tcl (WebAssembly)</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .program-card {
+      border: 1px solid #9dc3e6;
+      border-radius: 8px;
+      background: #f9fbfd;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+    .editor-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .example-select {
+      padding: 5px 8px;
+      border: 1px solid #5b9bd5;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+      color: #003366;
+      cursor: pointer;
+    }
+    .wasm-editor {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      padding: 10px;
+      border: 1px solid #5b9bd5;
+      border-radius: 5px;
+      background: #ffffff;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .wasm-controls {
+      margin: 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-run {
+      background: #5cb85c;
+      color: white;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-run:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    .btn-clear {
+      background: #d9534f;
+      color: white;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .wasm-output {
+      background: #272822;
+      color: #a6e22e;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 5px;
+      min-height: 90px;
+      white-space: pre-wrap;
+      margin-top: 8px;
+    }
+    .status-badge {
+      font-size: 12px;
+      font-weight: bold;
+      color: #b22222;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Шапка подставится из layout.js -->
+
+    <div class="main-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-box">
+          <div class="sidebar-title">Программы</div>
+          <ul class="sidebar-menu">
+            <li><a href="#tcl-wasm">Интерпретатор Tcl 8.6 (Wasm)</a></li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="breadcrumbs">
+          <a href="index.html">Главная</a> &raquo; Программы
+        </div>
+
+        <h2>Учебные программы и среды</h2>
+
+        <div class="program-card" id="tcl-wasm">
+          <h3>Онлайн-интерпретатор Tcl 8.6 (WebAssembly)</h3>
+          <p class="intro-text">
+            Выберите готовый учебный пример из списка или напишите свой скрипт на языке <b>Tcl</b>. Для запуска нажмите кнопку или комбинацию <b>Ctrl + Enter</b>.
+          </p>
+
+          <!-- Панель выбора примеров -->
+          <div class="editor-toolbar">
+            <label for="exampleSelect"><b>Учебный пример:</b></label>
+            <select id="exampleSelect" class="example-select" onchange="loadExample()">
+              <option value="basics">1. Основы: процедуры и циклы (факториал)</option>
+              <option value="lists">2. Работа со списками (сортировка, фильтр, lsearch)</option>
+              <option value="strings">3. Обработка строк и регулярные выражения</option>
+              <option value="ege5">4. Задача ЕГЭ № 5 (автомат и двоичная запись)</option>
+              <option value="ege17">5. Задача ЕГЭ № 17 (обработка пар чисел)</option>
+              <option value="ege24">6. Задача ЕГЭ № 24 (цепочки символов в строке)</option>
+            </select>
+          </div>
+
+          <textarea id="tclCode" class="wasm-editor" rows="13"></textarea>
+
+          <div class="wasm-controls">
+            <button id="runBtn" class="btn-run" onclick="runTclCode()" disabled>▶ Выполнить код</button>
+            <button class="btn-clear" onclick="clearConsole()">Очистить вывод</button>
+            <span id="wasmStatus" class="status-badge">Загрузка движка WebAssembly...</span>
+          </div>
+
+          <div><b>Вывод консоли (stdout / результат):</b></div>
+          <div id="tclOutput" class="wasm-output">Ожидание инициализации Tcl...</div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Подвал подставится из layout.js -->
+  </div>
+
+  <script src="layout.js"></script>
+
+  <script>
+    // База учебных примеров на Tcl
+    const tclExamples = {
+      basics: `# 1. Основы: процедуры, условия и циклы
+proc factorial {n} {
+    if {$n <= 1} { return 1 }
+    return [expr {$n * [factorial [expr {$n - 1}]]}]
+}
+
+puts "Факториал 10 = [factorial 10]"
+puts "Квадраты чисел от 1 до 5:"
+
+for {set i 1} {$i <= 5} {incr i} {
+    puts "  $i^2 = [expr {$i * $i}]"
+}`,
+
+      lists: `# 2. Работа со списками в Tcl
+set scores {78 92 64 100 85 53 92}
+puts "Исходный список баллов: $scores"
+puts "Количество учеников: [llength $scores]"
+
+# Сортировка по убыванию чисел
+set sorted [lsort -integer -decreasing $scores]
+puts "По убыванию: $sorted"
+
+# Поиск всех результатов выше 80 баллов
+set top {}
+foreach x $sorted {
+    if {$x > 80} {
+        lappend top $x
+    }
+}
+puts "Баллы выше 80: $top"`,
+
+      strings: `# 3. Обработка строк и регулярные выражения
+set text "Информатика 2026: ЕГЭ по программированию и алгоритмам"
+puts "Длина строки: [string length $text]"
+puts "В верхнем регистре: [string toupper $text]"
+
+# Замена подстроки
+set updated [string map {"2026" "2027" "ЕГЭ" "Олимпиада"} $text]
+puts "После замены: $updated"
+
+# Поиск всех чисел с помощью regexp
+set numbers [regexp -all -inline {[0-9]+} "Вариант 12, задача 27, баллов: 4"]
+puts "Найденные числа: $numbers"`,
+
+      ege5: `# 4. Задача ЕГЭ № 5 (Посимвольное двоичное преобразование)
+# На вход подаётся число N. Строится двоичная запись:
+# - если N чётное, справа дописывается "01"
+# - если N нечётное, справа дописывается "10"
+# Найти минимальное N, при котором результат R > 85.
+
+proc algo {n} {
+    set bin [format %b $n]
+    if {$n % 2 == 0} {
+        append bin "01"
+    } else {
+        append bin "10"
+    }
+    # Переводим из двоичной системы обратно в десятичную
+    return [scan $bin %b]
+}
+
+for {set n 1} {$n <= 50} {incr n} {
+    set r [algo $n]
+    if {$r > 85} {
+        puts "Ответ: минимальное N = $n (результат R = $r)"
+        break
+    }
+}`,
+
+      ege17: `# 5. Задача ЕГЭ № 17 (Обработка последовательности пар)
+# Дана последовательность целых чисел. Найти количество пар соседних
+# элементов, в которых хотя бы одно число делится на 3, и максимальную сумму таких пар.
+
+set data {12 7 9 14 21 5 8 18 3 11}
+set count 0
+set max_sum -100000
+
+for {set i 0} {$i < [expr {[llength $data] - 1}]} {incr i} {
+    set a [lindex $data $i]
+    set b [lindex $data [expr {$i + 1}]]
+    
+    if {$a % 3 == 0 || $b % 3 == 0} {
+        incr count
+        set s [expr {$a + $b}]
+        if {$s > $max_sum} {
+            set max_sum $s
+        }
+    }
+}
+
+puts "Найдено пар: $count"
+puts "Максимальная сумма: $max_sum"`,
+
+      ege24: `# 6. Задача ЕГЭ № 24 (Анализ символьных строк)
+# Определите максимальное количество идущих подряд символов 'X' в строке.
+
+set s "ABXXXCDXXXXXAXXBXXXXC"
+set cur_len 0
+set max_len 0
+
+foreach ch [split $s ""] {
+    if {$ch eq "X"} {
+        incr cur_len
+        if {$cur_len > $max_len} {
+            set max_len $cur_len
+        }
+    } else {
+        set cur_len 0
+    }
+}
+
+puts "Строка: $s"
+puts "Максимальная цепочка из X: $max_len"`
+    };
+
+    const outputEl = document.getElementById("tclOutput");
+    const statusEl = document.getElementById("wasmStatus");
+    const runBtn = document.getElementById("runBtn");
+    const codeArea = document.getElementById("tclCode");
+    const selectEl = document.getElementById("exampleSelect");
+
+    // Подставляем выбранный пример в редактор
+    function loadExample() {
+      const key = selectEl.value;
+      if (tclExamples[key]) {
+        codeArea.value = tclExamples[key];
+      }
+    }
+
+    // Загружаем первый пример при открытии страницы
+    loadExample();
+
+    function appendOutput(text, isError = false) {
+      if (isError) {
+        outputEl.innerHTML += `<span style="color: #f92672;">${escapeHtml(text)}</span>\n`;
+      } else {
+        outputEl.textContent += text + "\n";
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function clearConsole() {
+      outputEl.textContent = "";
+    }
+
+    // Настройка WebAssembly-движка Wacl
+    var Module = {
+      locateFile: function(path) {
+        return "wacl/" + path;
+      },
+      print: function(text) {
+        appendOutput(text);
+      },
+      printErr: function(text) {
+        appendOutput("[Ошибка] " + text, true);
+      },
+      onRuntimeInitialized: function() {
+        statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
+        statusEl.style.color = "#2e7d32";
+        runBtn.disabled = false;
+        outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
+      }
+    };
+
+    function runTclCode() {
+      const code = codeArea.value;
+      clearConsole();
+      try {
+        const res = Module.ccall("Tcl_Eval", "number", ["string"], [code]);
+        const resultStr = Module.ccall("Tcl_GetStringResult", "string", [], []);
+        if (resultStr && resultStr.trim() !== "") {
+          if (res !== 0) {
+            appendOutput("Ошибка выполнения:\n" + resultStr, true);
+          } else {
+            appendOutput("=> " + resultStr);
+          }
+        }
+      } catch (e) {
+        appendOutput("Системная ошибка Wasm: " + e.message, true);
+      }
+    }
+
+    codeArea.addEventListener("keydown", function(e) {
+      if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
+        runTclCode();
+      }
+    });
+  </script>
+
+  <script async src="wacl/wacl.js"></script>
+</body>
+</html>
