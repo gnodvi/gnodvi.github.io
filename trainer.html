@@ -92,11 +92,25 @@
       overflow: hidden;
       margin-bottom: 15px;
     }
-    #drawCanvas {
-      display: block;
-      cursor: crosshair;
-      touch-action: none; /* Чтобы страница не прокручивалась при рисовании пальцем */
+	
+	.canvas-wrapper canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
     }
+    #bgCanvas {
+      z-index: 1; /* Нижний слой: граф или картинка задачи */
+      pointer-events: none; /* Пропускает клики мыши на верхний слой */
+    }
+    #drawCanvas {
+      z-index: 2; /* Верхний слой: маркер и ластик */
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+	
     /* Блок ввода ответа */
     .answer-box {
       display: flex;
@@ -198,11 +212,13 @@
             </button>
           </div>
 
-          <!-- Интерактивный холст для рисования -->
+		  <!-- Двухслойный интерактивный холст -->
           <div class="canvas-wrapper" id="canvasContainer">
+            <canvas id="bgCanvas"></canvas>
             <canvas id="drawCanvas"></canvas>
           </div>
-
+  
+		  
           <!-- Поле проверки ответа -->
           <div class="answer-box">
             <label for="userAnswer"><b>Ваш ответ:</b></label>
@@ -238,8 +254,13 @@
           ctx.lineWidth = 2;
           ctx.font = "bold 15px Arial";
           const nodes = {
-            "А":, "Б":, "В":, "Г":,
-            "Д":, "Е":, "Ж": [430, 180]
+            "А": [40, 40], 
+			"Б": [50, 60], 
+			"В": [60, 80], 
+			"Г": [110, 110],
+            "Д": [90, 100], 
+			"Е": [100, 100], 
+			"Ж": [430, 180]
           };
           const edges = [
             ["А","Б"], ["А","В"], ["А","Г"], ["Б","В"], ["Б","Д"],
@@ -281,22 +302,65 @@
     let currentMode = "marker"; // 'marker' или 'eraser'
     let currentColor = "#d9534f";
 
-    // Подгоняем размер холста под ширину контейнера
+	
+	
+	
+	
+	
+    let currentIdx = 0;
+
+    // Нижний слой (схема задачи)
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+
+    // Верхний слой (маркер и ластик)
+    const drawCanvas = document.getElementById("drawCanvas");
+    const ctx = drawCanvas.getContext("2d");
+
+    const container = document.getElementById("canvasContainer");
+
+    let drawing = false;
+    let currentMode = "marker";
+    let currentColor = "#d9534f";
+
+    // Подгоняем размеры обоих холстов под ширину контейнера
     function resizeCanvas() {
-      canvas.width = container.clientWidth;
-      canvas.height = container.clientHeight;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      bgCanvas.width = w;
+      bgCanvas.height = h;
+      drawCanvas.width = w;
+      drawCanvas.height = h;
       redrawBackground();
     }
 
+	
+    // Отрисовка схемы или картинки только на нижнем слое
     function redrawBackground() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
       const task = tasks[currentIdx];
-      if (task && typeof task.drawBackground === "function") {
-        task.drawBackground(ctx, canvas.width, canvas.height);
+      if (!task) return;
+
+      // 1. Если у задачи задана фоновая картинка (например, imageUrl: "img/task1.png")
+      if (task.imageUrl) {
+        const img = new Image();
+        img.onload = function() {
+          // Масштабируем картинку по высоте холста с сохранением пропорций
+          const scale = Math.min(bgCanvas.width / img.width, bgCanvas.height / img.height, 1);
+          const iw = img.width * scale;
+          const ih = img.height * scale;
+          bgCtx.drawImage(img, 20, (bgCanvas.height - ih) / 2, iw, ih);
+        };
+        img.src = task.imageUrl;
+      }
+
+      // 2. Если у задачи задана программная отрисовка графа
+      if (typeof task.drawBackground === "function") {
+        task.drawBackground(bgCtx, bgCanvas.width, bgCanvas.height);
       }
     }
 
-    // Выбор инструмента (маркер или ластик)
+    // Выбор инструмента
     function setTool(mode, color, btnEl) {
       currentMode = mode;
       if (color) currentColor = color;
@@ -304,11 +368,18 @@
       if (btnEl) btnEl.classList.add("active");
     }
 
+    // Очистка только верхнего слоя с пометками ученика
     function clearCanvas() {
       ctx.globalCompositeOperation = "source-over";
-      redrawBackground();
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
     }
 
+	
+	
+	
+	
+	
+	
     // Получение координат мыши или касания
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
