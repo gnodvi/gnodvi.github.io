@@ -283,16 +283,6 @@ puts "Максимальная цепочка из X: $max_len"`
 
     let waclInstance = null;
 
-    // Заглушка для AMD-модуля wacl.js
-<!--     window.define = function(deps, factory) {
-      if (typeof deps === "function") {
-        factory = deps;
-        deps = [];
-      }
-      const WaclFactory = factory();
-      initWaclEngine(WaclFactory);
-    };
- -->	
      // Заглушка для AMD-модуля wacl.js (с поддержкой require и exports)
     window.define = function(deps, factory) {
       if (typeof deps === "function") {
@@ -381,7 +371,6 @@ puts "Максимальная цепочка из X: $max_len"`
 	});
   </script>
 
-  <!-- <script async src="wacl/wacl.js"></script> -->
 </body>
 </html>
 	
