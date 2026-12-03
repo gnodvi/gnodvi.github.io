@@ -253,14 +253,16 @@
           ctx.fillStyle = "#003366";
           ctx.lineWidth = 2;
           ctx.font = "bold 15px Arial";
-          const nodes = {
-            "А": [40, 40], 
-			"Б": [50, 60], 
-			"В": [60, 80], 
-			"Г": [110, 110],
-            "Д": [90, 100], 
-			"Е": [100, 100], 
-			"Ж": [430, 180]
+		  
+		  
+           const nodes = {
+            "А": { x: 60,  y: 180 },
+            "Б": { x: 160, y: 80  },
+            "В": { x: 160, y: 180 },
+            "Г": { x: 160, y: 280 },
+            "Д": { x: 300, y: 110 },
+            "Е": { x: 300, y: 250 },
+            "Ж": { x: 430, y: 180 }
           };
           const edges = [
             ["А","Б"], ["А","В"], ["А","Г"], ["Б","В"], ["Б","Д"],
@@ -268,19 +270,22 @@
           ];
           edges.forEach(([u, v]) => {
             ctx.beginPath();
-            ctx.moveTo(nodes[u][0], nodes[u][1]);
-            ctx.lineTo(nodes[v][0], nodes[v][1]);
+            ctx.moveTo(nodes[u].x, nodes[u].y);
+            ctx.lineTo(nodes[v].x, nodes[v].y);
             ctx.stroke();
           });
-          for (const [name, [x, y]] of Object.entries(nodes)) {
+          for (const [name, pt] of Object.entries(nodes)) {
             ctx.beginPath();
-            ctx.arc(x, y, 16, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2);
             ctx.fillStyle = "#e1ecf4";
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = "#003366";
-            ctx.fillText(name, x - 6, y + 5);
+            ctx.fillText(name, pt.x - 6, pt.y + 5);
           }
+
+
+ 
           ctx.restore();
         }
       },
