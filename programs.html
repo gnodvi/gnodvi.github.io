@@ -343,11 +343,7 @@ puts "Максимальная цепочка из X: $max_len"`
   </script>
 
   
-  
- <!--  <script async src="wacl/wacl.js"></script> -->
-  
-    <!-- Настройка и подключение Wacl (WebAssembly Tcl) напрямую с GitHub Pages автора -->
-  <script>
+   <script>
     const outputEl = document.getElementById("tclOutput");
     const statusEl = document.getElementById("wasmStatus");
     const runBtn = document.getElementById("runBtn");
@@ -356,54 +352,80 @@ puts "Максимальная цепочка из X: $max_len"`
 
     // (Оставьте ваш объект tclExamples и функции loadExample, appendOutput, clearConsole без изменений)
 
-    // Базовый URL с готовой рабочей сборкой Wacl
-    const waclBaseUrl = "https://github.io";
+    let waclInstance = null;
 
-    var Module = {
-      locateFile: function(path) {
-        return waclBaseUrl + path;
-      },
-      print: function(text) {
-        appendOutput(text);
-      },
-      printErr: function(text) {
-        appendOutput("[Ошибка] " + text, true);
-      },
-      onRuntimeInitialized: function() {
-        statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
-        statusEl.style.color = "#2e7d32";
-        runBtn.disabled = false;
-        outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
+    // 1. Заглушка для AMD-модулей (устраняет ошибку "define is not defined")
+    window.define = function(deps, factory) {
+      if (typeof deps === "function") {
+        factory = deps;
+        deps = [];
       }
+      // Вызываем фабрику модуля и получаем инициализатор Wacl
+      const WaclFactory = factory();
+      initWaclEngine(WaclFactory);
     };
+    window.define.amd = true;
 
-    // Динамическая загрузка скрипта с обработкой ошибок
-    const waclScript = document.createElement("script");
-    waclScript.src = waclBaseUrl + "wacl.js";
-    waclScript.onerror = function() {
-      statusEl.textContent = "Ошибка загрузки Wacl";
-      outputEl.textContent = "Не удалось загрузить файл wacl.js. Проверьте консоль браузера (клавиша F12).";
-    };
-    document.body.appendChild(waclScript);
+    // 2. Инициализация движка Wacl после перехвата модуля
+    function initWaclEngine(WaclFactory) {
+      const moduleConfig = {
+        locateFile: function(path) {
+          return "wacl/" + path;
+        },
+        print: function(text) {
+          appendOutput(text);
+        },
+        printErr: function(text) {
+          appendOutput("[Ошибка] " + text, true);
+        },
+        onRuntimeInitialized: function() {
+          statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
+          statusEl.style.color = "#2e7d32";
+          runBtn.disabled = false;
+          outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
+        }
+      };
 
+      // В зависимости от сборки Wacl может быть функцией-фабрикой или объектом
+      if (typeof WaclFactory === "function") {
+        const res = WaclFactory(moduleConfig);
+        if (res && typeof res.then === "function") {
+          res.then(inst => { waclInstance = inst; });
+        } else {
+          waclInstance = res || moduleConfig;
+        }
+      } else {
+        waclInstance = WaclFactory || moduleConfig;
+      }
+    }
+
+    // 3. Функция выполнения кода на Tcl
     function runTclCode() {
       const code = codeArea.value;
       clearConsole();
+      const mod = waclInstance || window.Module;
+
       try {
-        // В Wacl основная функция оценки кода может называться wacl_eval или Tcl_Eval
-        if (typeof Module.ccall === "function") {
-          const res = Module.ccall("Tcl_Eval", "number", ["string"], [code]);
-          const resultStr = Module.ccall("Tcl_GetStringResult", "string", [], []);
+        if (mod && typeof mod.eval === "function") {
+          // Встроенный метод eval в сборке Wacl
+          const res = mod.eval(code);
+          if (res !== undefined && res !== "") appendOutput("=> " + res);
+        } else if (mod && typeof mod.ccall === "function") {
+          // Стандартный вызов C API Tcl через Emscripten
+          const status = mod.ccall("Tcl_Eval", "number", ["string"], [code]);
+          const resultStr = mod.ccall("Tcl_GetStringResult", "string", [], []);
           if (resultStr && resultStr.trim() !== "") {
-            if (res !== 0) {
+            if (status !== 0) {
               appendOutput("Ошибка выполнения:\n" + resultStr, true);
             } else {
               appendOutput("=> " + resultStr);
             }
           }
+        } else {
+          appendOutput("Модуль загружен, но метод запуска не найден. Доступные ключи: " + Object.keys(mod || {}).join(", "), true);
         }
       } catch (e) {
-        appendOutput("Ошибка Wasm: " + e.message, true);
+        appendOutput("Ошибка выполнения Tcl: " + e.message, true);
       }
     }
 
@@ -414,6 +436,11 @@ puts "Максимальная цепочка из X: $max_len"`
     });
   </script>
 
+  <!-- Подключаем локальный wacl.js из вашего репозитория -->
+  <script src="wacl/wacl.js"></script>
+
+ 
+ 
   
 </body>
 </html>
