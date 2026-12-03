@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Тренажёр ЕГЭ — Решатель задач с черновиком</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .trainer-card {
+      border: 1px solid #9dc3e6;
+      border-radius: 8px;
+      background: #f9fbfd;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+    .task-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #9dc3e6;
+    }
+    .task-nav button {
+      background: #5b9bd5;
+      color: white;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .task-nav button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .task-text {
+      font-size: 14px;
+      line-height: 1.5;
+      background: #fff;
+      padding: 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    /* Панель инструментов маркера и ластика */
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #e1ecf4;
+      padding: 8px 12px;
+      border: 1px solid #9dc3e6;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+    }
+    .tool-btn {
+      padding: 5px 10px;
+      border: 1px solid #5b9bd5;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .tool-btn.active {
+      background: #003366;
+      color: #fff;
+      border-color: #003366;
+    }
+    .color-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    /* Контейнер холста */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border: 1px solid #9dc3e6;
+      border-radius: 0 0 6px 6px;
+      background-color: #ffffff;
+      /* Фон в мелкую клетку как в тетради */
+      background-image: 
+        linear-gradient(#eef4fa 1px, transparent 1px),
+        linear-gradient(90deg, #eef4fa 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      margin-bottom: 15px;
+    }
+    #drawCanvas {
+      display: block;
+      cursor: crosshair;
+      touch-action: none; /* Чтобы страница не прокручивалась при рисовании пальцем */
+    }
+    /* Блок ввода ответа */
+    .answer-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      padding: 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+    }
+    .answer-box input {
+      padding: 6px 10px;
+      border: 1px solid #5b9bd5;
+      border-radius: 4px;
+      font-size: 14px;
+      width: 160px;
+    }
+    .btn-check {
+      background: #5cb85c;
+      color: white;
+      border: none;
+      padding: 7px 15px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-solution {
+      background: #f0ad4e;
+      color: white;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .feedback {
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .solution-block {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background: #fff8e7;
+      border-left: 4px solid #f0ad4e;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Шапка подставится из layout.js -->
+
+    <div class="main-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-box">
+          <div class="sidebar-title">Задания ЕГЭ</div>
+          <ul class="sidebar-menu" id="taskListMenu"></ul>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="breadcrumbs">
+          <a href="index.html">Главная</a> &raquo; Тренажёр с черновиком
+        </div>
+
+        <h2>Тренажёр-решатель задач ЕГЭ</h2>
+
+        <div class="trainer-card">
+          <!-- Навигация по задачам -->
+          <div class="task-nav">
+            <button id="prevBtn" onclick="changeTask(-1)">&laquo; Предыдущая</button>
+            <b id="taskTitle">Задание 1</b>
+            <button id="nextBtn" onclick="changeTask(1)">Следующая &raquo;</button>
+          </div>
+
+          <!-- Условие задачи -->
+          <div class="task-text" id="taskCondition"></div>
+
+          <!-- Панель инструментов: маркеры и ластик -->
+          <div class="canvas-toolbar">
+            <span style="font-size: 13px;"><b>Инструмент:</b></span>
+            <button class="tool-btn active" id="btnRed" onclick="setTool('marker', '#d9534f', this)">
+              <span class="color-dot" style="background:#d9534f;"></span>Красный маркер
+            </button>
+            <button class="tool-btn" id="btnBlue" onclick="setTool('marker', '#0275d8', this)">
+              <span class="color-dot" style="background:#0275d8;"></span>Синий маркер
+            </button>
+            <button class="tool-btn" id="btnGreen" onclick="setTool('marker', '#5cb85c', this)">
+              <span class="color-dot" style="background:#5cb85c;"></span>Зелёный маркер
+            </button>
+            <button class="tool-btn" id="btnEraser" onclick="setTool('eraser', null, this)">
+              Ластик
+            </button>
+            <button class="tool-btn" style="margin-left: auto; color: #b22222;" onclick="clearCanvas()">
+              Очистить черновик
+            </button>
+          </div>
+
+          <!-- Интерактивный холст для рисования -->
+          <div class="canvas-wrapper" id="canvasContainer">
+            <canvas id="drawCanvas"></canvas>
+          </div>
+
+          <!-- Поле проверки ответа -->
+          <div class="answer-box">
+            <label for="userAnswer"><b>Ваш ответ:</b></label>
+            <input type="text" id="userAnswer" placeholder="Введите ответ...">
+            <button class="btn-check" onclick="checkAnswer()">Проверить</button>
+            <button class="btn-solution" onclick="toggleSolution()">Показать решение</button>
+            <span id="feedbackMsg" class="feedback"></span>
+          </div>
+
+          <!-- Скрытый блок с разбором -->
+          <div id="solutionBox" class="solution-block"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Подвал подставится из layout.js -->
+  </div>
+
+  <script src="layout.js"></script>
+  <script>
+    // База задач для тренажёра (можно добавлять картинки через тег <img> в text и фоновую схему в bgSvg)
+    const tasks = [
+      {
+        title: "Задание № 1 (Анализ информационных моделей — графы)",
+        text: "На рисунке справа схема дорог Н-ского района изображена в виде графа. Определите количество различных путей из города А в город Ж, проходящих через город В. <i>Используйте маркер на черновике ниже, чтобы подписать веса вершин.</i>",
+        answer: "6",
+        solution: "<b>Разбор:</b><br>1. Нам нужны пути только через город В, поэтому пути, идущие мимо В (например, напрямую из Б в Д или из Г в Е), зачёркиваем красным маркером.<br>2. Считаем пути до В: А = 1, Б = 1, Г = 1, В = А + Б + Г = 3.<br>3. После В учитываем только дороги из В: Д = 3, Е = 3, Ж = Д + Е = 6.<br><b>Ответ: 6.</b>",
+        // Необязательный фоновый рисунок на холсте (например, схема графа)
+        drawBackground: function(ctx, w, h) {
+          ctx.save();
+          ctx.strokeStyle = "#333";
+          ctx.fillStyle = "#003366";
+          ctx.lineWidth = 2;
+          ctx.font = "bold 15px Arial";
+          const nodes = {
+            "А":, "Б":, "В":, "Г":,
+            "Д":, "Е":, "Ж": [430, 180]
+          };
+          const edges = [
+            ["А","Б"], ["А","В"], ["А","Г"], ["Б","В"], ["Б","Д"],
+            ["Г","В"], ["Г","Е"], ["В","Д"], ["В","Е"], ["Д","Ж"], ["Е","Ж"]
+          ];
+          edges.forEach(([u, v]) => {
+            ctx.beginPath();
+            ctx.moveTo(nodes[u][0], nodes[u][1]);
+            ctx.lineTo(nodes[v][0], nodes[v][1]);
+            ctx.stroke();
+          });
+          for (const [name, [x, y]] of Object.entries(nodes)) {
+            ctx.beginPath();
+            ctx.arc(x, y, 16, 0, Math.PI * 2);
+            ctx.fillStyle = "#e1ecf4";
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#003366";
+            ctx.fillText(name, x - 6, y + 5);
+          }
+          ctx.restore();
+        }
+      },
+      {
+        title: "Задание № 19 (Теория игр — дерево позиций)",
+        text: "Два игрока, Петя и Ваня, играют в следующую игру. Перед игроками лежит куча камней. Игроки ходят по очереди, первый ход делает Петя. За один ход игрок может добавить в кучу <b>1 камень</b> или увеличить количество камней в куче <b>в 2 раза</b>. Игра завершается, когда в куче становится <b>не менее 29 камней</b>. Укажите минимальное значение S, при котором Петя не может выиграть за один ход, но при любом ходе Пети Ваня может выиграть своим первым ходом.",
+        answer: "14",
+        solution: "<b>Разбор:</b><br>1. Выигрышная позиция: ≥ 29 камней.<br>2. Чтобы Ваня выиграл первым ходом (удвоением), после хода Пети должно получиться минимум 15 камней (15 × 2 = 30 ≥ 29).<br>3. Если изначально S = 14, Петя может получить только 15 (+1) или 28 (×2). В обоих случаях Ваня следующим ходом удваивает кучу (30 или 56) и побеждает.<br><b>Ответ: 14.</b>",
+        drawBackground: null
+      }
+    ];
+
+    let currentIdx = 0;
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d");
+    const container = document.getElementById("canvasContainer");
+
+    let drawing = false;
+    let currentMode = "marker"; // 'marker' или 'eraser'
+    let currentColor = "#d9534f";
+
+    // Подгоняем размер холста под ширину контейнера
+    function resizeCanvas() {
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+	  redrawBackground();
+	}
+
+	function redrawBackground() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+const task = tasks[currentIdx];
+if (task && typeof task.drawBackground === "function") {
+task.drawBackground(ctx, canvas.width, canvas.height);
+}
+}
+
+// Выбор инструмента (маркер или ластик)
+function setTool(mode, color, btnEl) {
+currentMode = mode;
+if (color) currentColor = color;
+document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+if (btnEl) btnEl.classList.add("active");
+}
+
+	function clearCanvas() {
+ctx.globalCompositeOperation = "source-over";
+redrawBackground();
+}
+
+// Получение координат мыши или касания
+function getPos(e) {
+const rect = canvas.getBoundingClientRect();
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+return {
+x: clientX - rect.left,
+y: clientY - rect.top
+};
+}
+function startDraw(e) {
+drawing = true;
+const pos = getPos(e);
+ctx.beginPath();
+ctx.moveTo(pos.x, pos.y);
+}
+function doDraw(e) {
+if (!drawing) return;
+e.preventDefault();
+const pos = getPos(e);
+
+if (currentMode === "eraser") {
+// Режим ластика: стирает только нарисованное пользователем
+ctx.globalCompositeOperation = "destination-out";
+ctx.lineWidth = 18;
+} else {
+// Режим полупрозрачного маркера
+ctx.globalCompositeOperation = "source-over";
+ctx.strokeStyle = currentColor;
+ctx.lineWidth = 4;
+}
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+ctx.lineTo(pos.x, pos.y);
+ctx.stroke();
+}
+function endDraw() {
+drawing = false;
+ctx.globalCompositeOperation = "source-over";
+}	
+
+canvas.addEventListener("mousedown", startDraw);
+canvas.addEventListener("mousemove", doDraw);
+window.addEventListener("mouseup", endDraw);
+canvas.addEventListener("touchstart", startDraw, { passive: false });
+canvas.addEventListener("touchmove", doDraw, { passive: false });
+window.addEventListener("touchend", endDraw);
+// Загрузка задачи по индексу
+function renderTask(index) {
+currentIdx = index;
+const task = tasks[currentIdx];
+document.getElementById("taskTitle").textContent = task.title;
+document.getElementById("taskCondition").innerHTML = task.text;
+document.getElementById("userAnswer").value = "";
+document.getElementById("feedbackMsg").textContent = "";
+
+const solBox = document.getElementById("solutionBox");
+solBox.style.display = "none";
+solBox.innerHTML = task.solution;
+document.getElementById("prevBtn").disabled = (currentIdx === 0);
+document.getElementById("nextBtn").disabled = (currentIdx === tasks.length - 1);
+clearCanvas();
+updateSidebarMenu();
+}
+function changeTask(step) {
+const next = currentIdx + step;
+if (next >= 0 && next < tasks.length) {
+renderTask(next);
+}
+}
+	function checkAnswer() {
+const input = document.getElementById("userAnswer").value.trim().toLowerCase();
+const correct = tasks[currentIdx].answer.trim().toLowerCase();
+const fb = document.getElementById("feedbackMsg");
+if (!input) {
+fb.style.color = "#b22222";
+fb.textContent = "Введите ответ!";
+return;
+}
+if (input === correct) {
+fb.style.color = "#2e7d32";
+fb.textContent = "✔ Верно!";
+} else {
+fb.style.color = "#d9534f";
+fb.textContent = "✘ Неверно, попробуйте ещё раз.";
+}
+}
+function toggleSolution() {
+const solBox = document.getElementById("solutionBox");
+solBox.style.display = (solBox.style.display === "none") ? "block" : "none";
+}
+
+function updateSidebarMenu() {
+const menu = document.getElementById("taskListMenu");
+menu.innerHTML = "";
+tasks.forEach((t, idx) => {
+const li = document.createElement("li");
+const a = document.createElement("a");
+a.href = "#";
+a.textContent = t.title.split("(")[0].trim();
+if (idx === currentIdx) a.style.fontWeight = "bold";
+a.onclick = (e) => {
+e.preventDefault();
+renderTask(idx);
+};
+li.appendChild(a);
+menu.appendChild(li);
+});
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+renderTask(0);
+
+  </script>
+
+  
+</body>
+</html>
+
