@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <title>Программы — Интерпретатор Tcl (WebAssembly)</title>
+  
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💻</text></svg>">
+
   <link rel="stylesheet" href="style.css">
   <style>
     .program-card {
@@ -304,7 +307,15 @@ puts "Максимальная цепочка из X: $max_len"`
     };
     window.define.amd = true;
 
+	
     function initWaclEngine(WaclFactory) {
+      // Выводим в чёрное окно на странице, что именно вернул файл wacl.js
+      outputEl.textContent = "Диагностика WaclFactory:\n";
+      outputEl.textContent += "Тип: " + typeof WaclFactory + "\n";
+      if (WaclFactory && typeof WaclFactory === "object") {
+        outputEl.textContent += "Ключи объекта: " + Object.keys(WaclFactory).join(", ") + "\n";
+      }
+
       const moduleConfig = {
         locateFile: function(path) {
           return "wacl/" + path;
@@ -323,23 +334,42 @@ puts "Максимальная цепочка из X: $max_len"`
         }
       };
 
-      // Ищем функцию инициализации внутри переданного объекта или напрямую
-      const initFn = typeof WaclFactory === "function"
-        ? WaclFactory
-        : (WaclFactory && typeof WaclFactory.Wacl === "function" ? WaclFactory.Wacl : null);
+      // Пробуем автоматически найти и запустить инициализатор
+      let initFn = null;
+      if (typeof WaclFactory === "function") {
+        initFn = WaclFactory;
+      } else if (WaclFactory && typeof WaclFactory === "object") {
+        // Ищем первую подходящую функцию (например, Wacl, createWacl, default и т.д.)
+        for (const key of Object.keys(WaclFactory)) {
+          if (typeof WaclFactory[key] === "function") {
+            outputEl.textContent += "Пробуем запустить функцию: " + key + "\n";
+            initFn = WaclFactory[key];
+            break;
+          }
+        }
+      }
 
       if (initFn) {
-        const res = initFn(moduleConfig);
-        if (res && typeof res.then === "function") {
-          res.then(inst => { waclInstance = inst; });
-        } else {
-          waclInstance = res || moduleConfig;
+        try {
+          const res = initFn(moduleConfig);
+          if (res && typeof res.then === "function") {
+            res.then(inst => {
+              waclInstance = inst;
+              statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
+              statusEl.style.color = "#2e7d32";
+              runBtn.disabled = false;
+              appendOutput("Интерпретатор Tcl готов!");
+            });
+          } else {
+            waclInstance = res || moduleConfig;
+          }
+        } catch (err) {
+          appendOutput("Ошибка при запуске: " + err.message, true);
         }
-      } else {
-        waclInstance = WaclFactory || moduleConfig;
       }
     }
 
+	
     function runTclCode() {
       const code = codeArea.value;
       clearConsole();
