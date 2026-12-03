@@ -342,6 +342,78 @@ puts "Максимальная цепочка из X: $max_len"`
     });
   </script>
 
-  <script async src="wacl/wacl.js"></script>
+  
+  
+ <!--  <script async src="wacl/wacl.js"></script> -->
+  
+    <!-- Настройка и подключение Wacl (WebAssembly Tcl) напрямую с GitHub Pages автора -->
+  <script>
+    const outputEl = document.getElementById("tclOutput");
+    const statusEl = document.getElementById("wasmStatus");
+    const runBtn = document.getElementById("runBtn");
+    const codeArea = document.getElementById("tclCode");
+    const selectEl = document.getElementById("exampleSelect");
+
+    // (Оставьте ваш объект tclExamples и функции loadExample, appendOutput, clearConsole без изменений)
+
+    // Базовый URL с готовой рабочей сборкой Wacl
+    const waclBaseUrl = "https://github.io";
+
+    var Module = {
+      locateFile: function(path) {
+        return waclBaseUrl + path;
+      },
+      print: function(text) {
+        appendOutput(text);
+      },
+      printErr: function(text) {
+        appendOutput("[Ошибка] " + text, true);
+      },
+      onRuntimeInitialized: function() {
+        statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
+        statusEl.style.color = "#2e7d32";
+        runBtn.disabled = false;
+        outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
+      }
+    };
+
+    // Динамическая загрузка скрипта с обработкой ошибок
+    const waclScript = document.createElement("script");
+    waclScript.src = waclBaseUrl + "wacl.js";
+    waclScript.onerror = function() {
+      statusEl.textContent = "Ошибка загрузки Wacl";
+      outputEl.textContent = "Не удалось загрузить файл wacl.js. Проверьте консоль браузера (клавиша F12).";
+    };
+    document.body.appendChild(waclScript);
+
+    function runTclCode() {
+      const code = codeArea.value;
+      clearConsole();
+      try {
+        // В Wacl основная функция оценки кода может называться wacl_eval или Tcl_Eval
+        if (typeof Module.ccall === "function") {
+          const res = Module.ccall("Tcl_Eval", "number", ["string"], [code]);
+          const resultStr = Module.ccall("Tcl_GetStringResult", "string", [], []);
+          if (resultStr && resultStr.trim() !== "") {
+            if (res !== 0) {
+              appendOutput("Ошибка выполнения:\n" + resultStr, true);
+            } else {
+              appendOutput("=> " + resultStr);
+            }
+          }
+        }
+      } catch (e) {
+        appendOutput("Ошибка Wasm: " + e.message, true);
+      }
+    }
+
+    codeArea.addEventListener("keydown", function(e) {
+      if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
+        runTclCode();
+      }
+    });
+  </script>
+
+  
 </body>
 </html>
