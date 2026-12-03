@@ -88,6 +88,8 @@
     }
   </style>
 </head>
+
+
 <body>
   <div class="container">
     <!-- Шапка подставится из layout.js -->
@@ -148,6 +150,7 @@
   <script src="layout.js"></script>
 
   <script>
+  
     const tclExamples = {
       basics: `# 1. Основы: процедуры, условия и циклы
 proc factorial {n} {
@@ -345,13 +348,19 @@ puts "Максимальная цепочка из X: $max_len"`
           appendOutput("Доступные ключи модуля: " + Object.keys(mod || {}).join(", "), true);
         }
       } catch (e) {
+		appendOutput("Ошибка выполнения Tcl: " + e.message, true);
+	  }	
+	}
 
-	  appendOutput("Ошибка выполнения Tcl: " + e.message, true);
-}
-}
-codeArea.addEventListener("keydown", function(e) {
-if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
-runTclCode();
-}
-});
+	codeArea.addEventListener("keydown", function(e) {
+	  if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
+		runTclCode();
+	  }
+	});
+  </script>
+
+  <script async src="wacl/wacl.js"></script>
+</body>
+</html>
+	
 	  
