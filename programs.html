@@ -97,30 +97,30 @@
         <div class="sidebar-box">
           <div class="sidebar-title">Программы</div>
           <ul class="sidebar-menu">
-            <li><a href="#tcl-wasm">Интерпретатор Tcl 8.6 (Wasm)</a></li>
+            <li><a href="#tcl-wasm"><b>Интерпретатор Tcl 8.6</b></a></li>
+            <li><a href="python.html">Интерпретатор Python 3</a></li>
           </ul>
         </div>
       </aside>
 
       <main class="content">
         <div class="breadcrumbs">
-          <a href="index.html">Главная</a> &raquo; Программы
+          <a href="index.html">Главная</a> &raquo; Программы (Tcl)
         </div>
 
-        <h2>Учебные программы и среды</h2>
+        <h2>Онлайн-интерпретатор Tcl 8.6</h2>
 
         <div class="program-card" id="tcl-wasm">
-          <h3>Онлайн-интерпретатор Tcl 8.6 (WebAssembly)</h3>
+          <h3>Среда выполнения Tcl 8.6 (WebAssembly)</h3>
           <p class="intro-text">
             Выберите готовый учебный пример из списка или напишите свой скрипт на языке <b>Tcl</b>. Для запуска нажмите кнопку или комбинацию <b>Ctrl + Enter</b>.
           </p>
 
-          <!-- Панель выбора примеров -->
           <div class="editor-toolbar">
             <label for="exampleSelect"><b>Учебный пример:</b></label>
             <select id="exampleSelect" class="example-select" onchange="loadExample()">
               <option value="basics">1. Основы: процедуры и циклы (факториал)</option>
-              <option value="lists">2. Работа со списками (сортировка, фильтр, lsearch)</option>
+              <option value="lists">2. Работа со списками (сортировка, фильтр)</option>
               <option value="strings">3. Обработка строк и регулярные выражения</option>
               <option value="ege5">4. Задача ЕГЭ № 5 (автомат и двоичная запись)</option>
               <option value="ege17">5. Задача ЕГЭ № 17 (обработка пар чисел)</option>
@@ -148,7 +148,6 @@
   <script src="layout.js"></script>
 
   <script>
-    // База учебных примеров на Tcl
     const tclExamples = {
       basics: `# 1. Основы: процедуры, условия и циклы
 proc factorial {n} {
@@ -168,11 +167,9 @@ set scores {78 92 64 100 85 53 92}
 puts "Исходный список баллов: $scores"
 puts "Количество учеников: [llength $scores]"
 
-# Сортировка по убыванию чисел
 set sorted [lsort -integer -decreasing $scores]
 puts "По убыванию: $sorted"
 
-# Поиск всех результатов выше 80 баллов
 set top {}
 foreach x $sorted {
     if {$x > 80} {
@@ -186,20 +183,13 @@ set text "Информатика 2026: ЕГЭ по программирован�
 puts "Длина строки: [string length $text]"
 puts "В верхнем регистре: [string toupper $text]"
 
-# Замена подстроки
 set updated [string map {"2026" "2027" "ЕГЭ" "Олимпиада"} $text]
 puts "После замены: $updated"
 
-# Поиск всех чисел с помощью regexp
 set numbers [regexp -all -inline {[0-9]+} "Вариант 12, задача 27, баллов: 4"]
 puts "Найденные числа: $numbers"`,
 
       ege5: `# 4. Задача ЕГЭ № 5 (Посимвольное двоичное преобразование)
-# На вход подаётся число N. Строится двоичная запись:
-# - если N чётное, справа дописывается "01"
-# - если N нечётное, справа дописывается "10"
-# Найти минимальное N, при котором результат R > 85.
-
 proc algo {n} {
     set bin [format %b $n]
     if {$n % 2 == 0} {
@@ -207,7 +197,6 @@ proc algo {n} {
     } else {
         append bin "10"
     }
-    # Переводим из двоичной системы обратно в десятичную
     return [scan $bin %b]
 }
 
@@ -220,9 +209,6 @@ for {set n 1} {$n <= 50} {incr n} {
 }`,
 
       ege17: `# 5. Задача ЕГЭ № 17 (Обработка последовательности пар)
-# Дана последовательность целых чисел. Найти количество пар соседних
-# элементов, в которых хотя бы одно число делится на 3, и максимальную сумму таких пар.
-
 set data {12 7 9 14 21 5 8 18 3 11}
 set count 0
 set max_sum -100000
@@ -244,8 +230,6 @@ puts "Найдено пар: $count"
 puts "Максимальная сумма: $max_sum"`,
 
       ege24: `# 6. Задача ЕГЭ № 24 (Анализ символьных строк)
-# Определите максимальное количество идущих подряд символов 'X' в строке.
-
 set s "ABXXXCDXXXXXAXXBXXXXC"
 set cur_len 0
 set max_len 0
@@ -271,102 +255,42 @@ puts "Максимальная цепочка из X: $max_len"`
     const codeArea = document.getElementById("tclCode");
     const selectEl = document.getElementById("exampleSelect");
 
-    // Подставляем выбранный пример в редактор
     function loadExample() {
       const key = selectEl.value;
       if (tclExamples[key]) {
         codeArea.value = tclExamples[key];
       }
     }
-
-    // Загружаем первый пример при открытии страницы
     loadExample();
 
     function appendOutput(text, isError = false) {
       if (isError) {
-        outputEl.innerHTML += `<span style="color: #f92672;">${escapeHtml(text)}</span>\n`;
+        const span = document.createElement("span");
+        span.style.color = "#f92672";
+        span.textContent = text + "\n";
+        outputEl.appendChild(span);
       } else {
-        outputEl.textContent += text + "\n";
+        outputEl.appendChild(document.createTextNode(text + "\n"));
       }
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function clearConsole() {
       outputEl.textContent = "";
     }
 
-    // Настройка WebAssembly-движка Wacl
-    var Module = {
-      locateFile: function(path) {
-        return "wacl/" + path;
-      },
-      print: function(text) {
-        appendOutput(text);
-      },
-      printErr: function(text) {
-        appendOutput("[Ошибка] " + text, true);
-      },
-      onRuntimeInitialized: function() {
-        statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
-        statusEl.style.color = "#2e7d32";
-        runBtn.disabled = false;
-        outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
-      }
-    };
-
-    function runTclCode() {
-      const code = codeArea.value;
-      clearConsole();
-      try {
-        const res = Module.ccall("Tcl_Eval", "number", ["string"], [code]);
-        const resultStr = Module.ccall("Tcl_GetStringResult", "string", [], []);
-        if (resultStr && resultStr.trim() !== "") {
-          if (res !== 0) {
-            appendOutput("Ошибка выполнения:\n" + resultStr, true);
-          } else {
-            appendOutput("=> " + resultStr);
-          }
-        }
-      } catch (e) {
-        appendOutput("Системная ошибка Wasm: " + e.message, true);
-      }
-    }
-
-    codeArea.addEventListener("keydown", function(e) {
-      if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
-        runTclCode();
-      }
-    });
-  </script>
-
-  
-   <script>
-    const outputEl = document.getElementById("tclOutput");
-    const statusEl = document.getElementById("wasmStatus");
-    const runBtn = document.getElementById("runBtn");
-    const codeArea = document.getElementById("tclCode");
-    const selectEl = document.getElementById("exampleSelect");
-
-    // (Оставьте ваш объект tclExamples и функции loadExample, appendOutput, clearConsole без изменений)
-
     let waclInstance = null;
 
-    // 1. Заглушка для AMD-модулей (устраняет ошибку "define is not defined")
+    // Заглушка для AMD-модуля wacl.js
     window.define = function(deps, factory) {
       if (typeof deps === "function") {
         factory = deps;
         deps = [];
       }
-      // Вызываем фабрику модуля и получаем инициализатор Wacl
       const WaclFactory = factory();
       initWaclEngine(WaclFactory);
     };
     window.define.amd = true;
 
-    // 2. Инициализация движка Wacl после перехвата модуля
     function initWaclEngine(WaclFactory) {
       const moduleConfig = {
         locateFile: function(path) {
@@ -386,7 +310,6 @@ puts "Максимальная цепочка из X: $max_len"`
         }
       };
 
-      // В зависимости от сборки Wacl может быть функцией-фабрикой или объектом
       if (typeof WaclFactory === "function") {
         const res = WaclFactory(moduleConfig);
         if (res && typeof res.then === "function") {
@@ -399,7 +322,6 @@ puts "Максимальная цепочка из X: $max_len"`
       }
     }
 
-    // 3. Функция выполнения кода на Tcl
     function runTclCode() {
       const code = codeArea.value;
       clearConsole();
@@ -407,11 +329,9 @@ puts "Максимальная цепочка из X: $max_len"`
 
       try {
         if (mod && typeof mod.eval === "function") {
-          // Встроенный метод eval в сборке Wacl
           const res = mod.eval(code);
           if (res !== undefined && res !== "") appendOutput("=> " + res);
         } else if (mod && typeof mod.ccall === "function") {
-          // Стандартный вызов C API Tcl через Emscripten
           const status = mod.ccall("Tcl_Eval", "number", ["string"], [code]);
           const resultStr = mod.ccall("Tcl_GetStringResult", "string", [], []);
           if (resultStr && resultStr.trim() !== "") {
@@ -422,25 +342,16 @@ puts "Максимальная цепочка из X: $max_len"`
             }
           }
         } else {
-          appendOutput("Модуль загружен, но метод запуска не найден. Доступные ключи: " + Object.keys(mod || {}).join(", "), true);
+          appendOutput("Доступные ключи модуля: " + Object.keys(mod || {}).join(", "), true);
         }
       } catch (e) {
-        appendOutput("Ошибка выполнения Tcl: " + e.message, true);
-      }
-    }
 
-    codeArea.addEventListener("keydown", function(e) {
-      if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
-        runTclCode();
-      }
-    });
-  </script>
-
-  <!-- Подключаем локальный wacl.js из вашего репозитория -->
-  <script src="wacl/wacl.js"></script>
-
- 
- 
-  
-</body>
-</html>
+	  appendOutput("Ошибка выполнения Tcl: " + e.message, true);
+}
+}
+codeArea.addEventListener("keydown", function(e) {
+if (e.ctrlKey && e.key === "Enter" && !runBtn.disabled) {
+runTclCode();
+}
+});
+	  
