@@ -16,8 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <a href="oge.html">ОГЭ</a>
         <a href="programs.html">Tcl (Wasm)</a>
         <a href="python.html">Python (Wasm)</a>
-		<a href="trainer.html">Тренажёр ЕГЭ</a>
-      </nav>
+     </nav>
 
     </header>
   `;

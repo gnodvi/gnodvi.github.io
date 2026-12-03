@@ -285,147 +285,159 @@
     function resizeCanvas() {
       canvas.width = container.clientWidth;
       canvas.height = container.clientHeight;
-	  redrawBackground();
-	}
+      redrawBackground();
+    }
 
-	function redrawBackground() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-const task = tasks[currentIdx];
-if (task && typeof task.drawBackground === "function") {
-task.drawBackground(ctx, canvas.width, canvas.height);
-}
-}
+    function redrawBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const task = tasks[currentIdx];
+      if (task && typeof task.drawBackground === "function") {
+        task.drawBackground(ctx, canvas.width, canvas.height);
+      }
+    }
 
-// Выбор инструмента (маркер или ластик)
-function setTool(mode, color, btnEl) {
-currentMode = mode;
-if (color) currentColor = color;
-document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
-if (btnEl) btnEl.classList.add("active");
-}
+    // Выбор инструмента (маркер или ластик)
+    function setTool(mode, color, btnEl) {
+      currentMode = mode;
+      if (color) currentColor = color;
+      document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
 
-	function clearCanvas() {
-ctx.globalCompositeOperation = "source-over";
-redrawBackground();
-}
+    function clearCanvas() {
+      ctx.globalCompositeOperation = "source-over";
+      redrawBackground();
+    }
 
-// Получение координат мыши или касания
-function getPos(e) {
-const rect = canvas.getBoundingClientRect();
-const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-return {
-x: clientX - rect.left,
-y: clientY - rect.top
-};
-}
-function startDraw(e) {
-drawing = true;
-const pos = getPos(e);
-ctx.beginPath();
-ctx.moveTo(pos.x, pos.y);
-}
-function doDraw(e) {
-if (!drawing) return;
-e.preventDefault();
-const pos = getPos(e);
+    // Получение координат мыши или касания
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
 
-if (currentMode === "eraser") {
-// Режим ластика: стирает только нарисованное пользователем
-ctx.globalCompositeOperation = "destination-out";
-ctx.lineWidth = 18;
-} else {
-// Режим полупрозрачного маркера
-ctx.globalCompositeOperation = "source-over";
-ctx.strokeStyle = currentColor;
-ctx.lineWidth = 4;
-}
-ctx.lineCap = "round";
-ctx.lineJoin = "round";
-ctx.lineTo(pos.x, pos.y);
-ctx.stroke();
-}
-function endDraw() {
-drawing = false;
-ctx.globalCompositeOperation = "source-over";
-}	
+    function startDraw(e) {
+      drawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
 
-canvas.addEventListener("mousedown", startDraw);
-canvas.addEventListener("mousemove", doDraw);
-window.addEventListener("mouseup", endDraw);
-canvas.addEventListener("touchstart", startDraw, { passive: false });
-canvas.addEventListener("touchmove", doDraw, { passive: false });
-window.addEventListener("touchend", endDraw);
-// Загрузка задачи по индексу
-function renderTask(index) {
-currentIdx = index;
-const task = tasks[currentIdx];
-document.getElementById("taskTitle").textContent = task.title;
-document.getElementById("taskCondition").innerHTML = task.text;
-document.getElementById("userAnswer").value = "";
-document.getElementById("feedbackMsg").textContent = "";
+    function doDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
 
-const solBox = document.getElementById("solutionBox");
-solBox.style.display = "none";
-solBox.innerHTML = task.solution;
-document.getElementById("prevBtn").disabled = (currentIdx === 0);
-document.getElementById("nextBtn").disabled = (currentIdx === tasks.length - 1);
-clearCanvas();
-updateSidebarMenu();
-}
-function changeTask(step) {
-const next = currentIdx + step;
-if (next >= 0 && next < tasks.length) {
-renderTask(next);
-}
-}
-	function checkAnswer() {
-const input = document.getElementById("userAnswer").value.trim().toLowerCase();
-const correct = tasks[currentIdx].answer.trim().toLowerCase();
-const fb = document.getElementById("feedbackMsg");
-if (!input) {
-fb.style.color = "#b22222";
-fb.textContent = "Введите ответ!";
-return;
-}
-if (input === correct) {
-fb.style.color = "#2e7d32";
-fb.textContent = "✔ Верно!";
-} else {
-fb.style.color = "#d9534f";
-fb.textContent = "✘ Неверно, попробуйте ещё раз.";
-}
-}
-function toggleSolution() {
-const solBox = document.getElementById("solutionBox");
-solBox.style.display = (solBox.style.display === "none") ? "block" : "none";
-}
+      if (currentMode === "eraser") {
+        // Режим ластика: стирает только нарисованное пользователем
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = 18;
+      } else {
+        // Режим маркера
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = 4;
+      }
 
-function updateSidebarMenu() {
-const menu = document.getElementById("taskListMenu");
-menu.innerHTML = "";
-tasks.forEach((t, idx) => {
-const li = document.createElement("li");
-const a = document.createElement("a");
-a.href = "#";
-a.textContent = t.title.split("(")[0].trim();
-if (idx === currentIdx) a.style.fontWeight = "bold";
-a.onclick = (e) => {
-e.preventDefault();
-renderTask(idx);
-};
-li.appendChild(a);
-menu.appendChild(li);
-});
-}
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
 
-window.addEventListener("resize", resizeCanvas);
-resizeCanvas();
-renderTask(0);
+    function endDraw() {
+      drawing = false;
+      ctx.globalCompositeOperation = "source-over";
+    }
 
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", doDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", doDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    // Загрузка задачи по индексу
+    function renderTask(index) {
+      currentIdx = index;
+      const task = tasks[currentIdx];
+
+      document.getElementById("taskTitle").textContent = task.title;
+      document.getElementById("taskCondition").innerHTML = task.text;
+      document.getElementById("userAnswer").value = "";
+      document.getElementById("feedbackMsg").textContent = "";
+      
+      const solBox = document.getElementById("solutionBox");
+      solBox.style.display = "none";
+      solBox.innerHTML = task.solution;
+
+      document.getElementById("prevBtn").disabled = (currentIdx === 0);
+      document.getElementById("nextBtn").disabled = (currentIdx === tasks.length - 1);
+
+      clearCanvas();
+      updateSidebarMenu();
+    }
+
+    function changeTask(step) {
+      const next = currentIdx + step;
+      if (next >= 0 && next < tasks.length) {
+        renderTask(next);
+      }
+    }
+
+    function checkAnswer() {
+      const input = document.getElementById("userAnswer").value.trim().toLowerCase();
+      const correct = tasks[currentIdx].answer.trim().toLowerCase();
+      const fb = document.getElementById("feedbackMsg");
+
+      if (!input) {
+        fb.style.color = "#b22222";
+        fb.textContent = "Введите ответ!";
+        return;
+      }
+      if (input === correct) {
+        fb.style.color = "#2e7d32";
+        fb.textContent = "✔ Верно!";
+      } else {
+        fb.style.color = "#d9534f";
+        fb.textContent = "✘ Неверно, попробуйте ещё раз.";
+      }
+    }
+
+    function toggleSolution() {
+      const solBox = document.getElementById("solutionBox");
+      solBox.style.display = (solBox.style.display === "none") ? "block" : "none";
+    }
+
+    function updateSidebarMenu() {
+      const menu = document.getElementById("taskListMenu");
+      menu.innerHTML = "";
+      tasks.forEach((t, idx) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = t.title.split("(")[0].trim();
+        if (idx === currentIdx) a.style.fontWeight = "bold";
+        a.onclick = (e) => {
+          e.preventDefault();
+          renderTask(idx);
+        };
+        li.appendChild(a);
+        menu.appendChild(li);
+      });
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    renderTask(0);
   </script>
-
-  
 </body>
 </html>
 
+	
+	
