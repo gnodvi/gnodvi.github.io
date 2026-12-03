@@ -212,13 +212,12 @@
             </button>
           </div>
 
-		  <!-- Двухслойный интерактивный холст -->
+          <!-- Двухслойный интерактивный холст -->
           <div class="canvas-wrapper" id="canvasContainer">
             <canvas id="bgCanvas"></canvas>
             <canvas id="drawCanvas"></canvas>
           </div>
-  
-		  
+
           <!-- Поле проверки ответа -->
           <div class="answer-box">
             <label for="userAnswer"><b>Ваш ответ:</b></label>
@@ -239,23 +238,19 @@
 
   <script src="layout.js"></script>
   <script>
-    // База задач для тренажёра (можно добавлять картинки через тег <img> в text и фоновую схему в bgSvg)
     const tasks = [
       {
         title: "Задание № 1 (Анализ информационных моделей — графы)",
-        text: "На рисунке справа схема дорог Н-ского района изображена в виде графа. Определите количество различных путей из города А в город Ж, проходящих через город В. <i>Используйте маркер на черновике ниже, чтобы подписать веса вершин.</i>",
+        text: "На рисунке схема дорог Н-ского района изображена в виде графа. Определите количество различных путей из города А в город Ж, проходящих через город В. <i>Используйте маркер на черновике ниже, чтобы подписать веса вершин.</i>",
         answer: "6",
-        solution: "<b>Разбор:</b><br>1. Нам нужны пути только через город В, поэтому пути, идущие мимо В (например, напрямую из Б в Д или из Г в Е), зачёркиваем красным маркером.<br>2. Считаем пути до В: А = 1, Б = 1, Г = 1, В = А + Б + Г = 3.<br>3. После В учитываем только дороги из В: Д = 3, Е = 3, Ж = Д + Е = 6.<br><b>Ответ: 6.</b>",
-        // Необязательный фоновый рисунок на холсте (например, схема графа)
-        drawBackground: function(ctx, w, h) {
+        solution: "<b>Разбор:</b><br>1. Нам нужны пути только через город В, поэтому дороги мимо В (Б–Д и Г–Е) зачёркиваем красным маркером.<br>2. Считаем пути до В: А = 1, Б = 1, Г = 1, В = А + Б + Г = 3.<br>3. После В учитываем только дороги из В: Д = 3, Е = 3, Ж = Д + Е = 6.<br><b>Ответ: 6.</b>",
+        drawBackground: function(ctx) {
           ctx.save();
           ctx.strokeStyle = "#333";
-          ctx.fillStyle = "#003366";
           ctx.lineWidth = 2;
           ctx.font = "bold 15px Arial";
-		  
-		  
-           const nodes = {
+
+          const nodes = {
             "А": { x: 60,  y: 180 },
             "Б": { x: 160, y: 80  },
             "В": { x: 160, y: 180 },
@@ -268,12 +263,14 @@
             ["А","Б"], ["А","В"], ["А","Г"], ["Б","В"], ["Б","Д"],
             ["Г","В"], ["Г","Е"], ["В","Д"], ["В","Е"], ["Д","Ж"], ["Е","Ж"]
           ];
+
           edges.forEach(([u, v]) => {
             ctx.beginPath();
             ctx.moveTo(nodes[u].x, nodes[u].y);
             ctx.lineTo(nodes[v].x, nodes[v].y);
             ctx.stroke();
           });
+
           for (const [name, pt] of Object.entries(nodes)) {
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2);
@@ -283,38 +280,21 @@
             ctx.fillStyle = "#003366";
             ctx.fillText(name, pt.x - 6, pt.y + 5);
           }
-
-
- 
           ctx.restore();
         }
       },
       {
         title: "Задание № 19 (Теория игр — дерево позиций)",
-        text: "Два игрока, Петя и Ваня, играют в следующую игру. Перед игроками лежит куча камней. Игроки ходят по очереди, первый ход делает Петя. За один ход игрок может добавить в кучу <b>1 камень</b> или увеличить количество камней в куче <b>в 2 раза</b>. Игра завершается, когда в куче становится <b>не менее 29 камней</b>. Укажите минимальное значение S, при котором Петя не может выиграть за один ход, но при любом ходе Пети Ваня может выиграть своим первым ходом.",
+        text: "Два игрока, Петя и Ваня, играют в следующую игру. Перед игроками лежит куча камней. За один ход игрок может добавить в кучу <b>1 камень</b> или увеличить количество камней в куче <b>в 2 раза</b>. Игра завершается, когда в куче становится <b>не менее 29 камней</b>. Укажите минимальное значение S, при котором Петя не может выиграть за один ход, но при любом ходе Пети Ваня может выиграть своим первым ходом.",
         answer: "14",
-        solution: "<b>Разбор:</b><br>1. Выигрышная позиция: ≥ 29 камней.<br>2. Чтобы Ваня выиграл первым ходом (удвоением), после хода Пети должно получиться минимум 15 камней (15 × 2 = 30 ≥ 29).<br>3. Если изначально S = 14, Петя может получить только 15 (+1) или 28 (×2). В обоих случаях Ваня следующим ходом удваивает кучу (30 или 56) и побеждает.<br><b>Ответ: 14.</b>",
+        solution: "<b>Разбор:</b><br>1. Выигрышная позиция: ≥ 29 камней.<br>2. Чтобы Ваня выиграл первым ходом (удвоением), после хода Пети должно получиться минимум 15 камней (15 × 2 = 30 ≥ 29).<br>3. При S = 14 Петя может получить только 15 (+1) или 28 (×2). В обоих случаях Ваня следующим ходом удваивает кучу и побеждает.<br><b>Ответ: 14.</b>",
         drawBackground: null
       }
     ];
 
     let currentIdx = 0;
-    const canvas = document.getElementById("drawCanvas");
-    const ctx = canvas.getContext("2d");
-    const container = document.getElementById("canvasContainer");
 
-    let drawing = false;
-    let currentMode = "marker"; // 'marker' или 'eraser'
-    let currentColor = "#d9534f";
-
-	
-	
-	
-	
-	
-    let currentIdx = 0;
-
-    // Нижний слой (схема задачи)
+    // Нижний слой (схема или картинка задачи)
     const bgCanvas = document.getElementById("bgCanvas");
     const bgCtx = bgCanvas.getContext("2d");
 
@@ -328,7 +308,6 @@
     let currentMode = "marker";
     let currentColor = "#d9534f";
 
-    // Подгоняем размеры обоих холстов под ширину контейнера
     function resizeCanvas() {
       const w = container.clientWidth;
       const h = container.clientHeight;
@@ -339,18 +318,14 @@
       redrawBackground();
     }
 
-	
-    // Отрисовка схемы или картинки только на нижнем слое
     function redrawBackground() {
       bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
       const task = tasks[currentIdx];
       if (!task) return;
 
-      // 1. Если у задачи задана фоновая картинка (например, imageUrl: "img/task1.png")
       if (task.imageUrl) {
         const img = new Image();
         img.onload = function() {
-          // Масштабируем картинку по высоте холста с сохранением пропорций
           const scale = Math.min(bgCanvas.width / img.width, bgCanvas.height / img.height, 1);
           const iw = img.width * scale;
           const ih = img.height * scale;
@@ -359,13 +334,11 @@
         img.src = task.imageUrl;
       }
 
-      // 2. Если у задачи задана программная отрисовка графа
       if (typeof task.drawBackground === "function") {
-        task.drawBackground(bgCtx, bgCanvas.width, bgCanvas.height);
+        task.drawBackground(bgCtx);
       }
     }
 
-    // Выбор инструмента
     function setTool(mode, color, btnEl) {
       currentMode = mode;
       if (color) currentColor = color;
@@ -373,21 +346,13 @@
       if (btnEl) btnEl.classList.add("active");
     }
 
-    // Очистка только верхнего слоя с пометками ученика
     function clearCanvas() {
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
     }
 
-	
-	
-	
-	
-	
-	
-    // Получение координат мыши или касания
     function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
+      const rect = drawCanvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
@@ -409,11 +374,9 @@
       const pos = getPos(e);
 
       if (currentMode === "eraser") {
-        // Режим ластика: стирает только нарисованное пользователем
         ctx.globalCompositeOperation = "destination-out";
         ctx.lineWidth = 18;
       } else {
-        // Режим маркера
         ctx.globalCompositeOperation = "source-over";
         ctx.strokeStyle = currentColor;
         ctx.lineWidth = 4;
@@ -430,15 +393,14 @@
       ctx.globalCompositeOperation = "source-over";
     }
 
-    canvas.addEventListener("mousedown", startDraw);
-    canvas.addEventListener("mousemove", doDraw);
+    drawCanvas.addEventListener("mousedown", startDraw);
+    drawCanvas.addEventListener("mousemove", doDraw);
     window.addEventListener("mouseup", endDraw);
 
-    canvas.addEventListener("touchstart", startDraw, { passive: false });
-    canvas.addEventListener("touchmove", doDraw, { passive: false });
+    drawCanvas.addEventListener("touchstart", startDraw, { passive: false });
+    drawCanvas.addEventListener("touchmove", doDraw, { passive: false });
     window.addEventListener("touchend", endDraw);
 
-    // Загрузка задачи по индексу
     function renderTask(index) {
       currentIdx = index;
       const task = tasks[currentIdx];
@@ -447,7 +409,7 @@
       document.getElementById("taskCondition").innerHTML = task.text;
       document.getElementById("userAnswer").value = "";
       document.getElementById("feedbackMsg").textContent = "";
-      
+
       const solBox = document.getElementById("solutionBox");
       solBox.style.display = "none";
       solBox.innerHTML = task.solution;
@@ -456,6 +418,7 @@
       document.getElementById("nextBtn").disabled = (currentIdx === tasks.length - 1);
 
       clearCanvas();
+      redrawBackground();
       updateSidebarMenu();
     }
 
@@ -515,5 +478,5 @@
 </body>
 </html>
 
-	
+		  
 	
