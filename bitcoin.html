@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Bitcoin и криптография — Мой учебный сайт</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .btc-card {
+      border: 1px solid #9dc3e6;
+      border-radius: 8px;
+      background: #f9fbfd;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .btc-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .btc-input {
+      flex-grow: 1;
+      min-width: 260px;
+      padding: 8px 10px;
+      border: 1px solid #5b9bd5;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+    }
+    .btn-btc {
+      background: #f7931a; /* Фирменный оранжевый акцент Bitcoin */
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-btc:hover {
+      background: #d97b0c;
+    }
+    .sample-links {
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    .sample-links a {
+      color: #004499;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    /* Карточка результата баланса */
+    .result-box {
+      display: none;
+      background: #ffffff;
+      border: 1px solid #9dc3e6;
+      border-left: 4px solid #f7931a;
+      border-radius: 6px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .balance-big {
+      font-size: 20px;
+      font-weight: bold;
+      color: #003366;
+      font-family: Consolas, monospace;
+    }
+    .mempool-link {
+      display: inline-block;
+      margin-top: 10px;
+      background: #5b9bd5;
+      color: white !important;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .mempool-link:hover {
+      background: #4178be;
+    }
+    pre.code-block {
+      background: #272822;
+      color: #f8f8f2;
+      padding: 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Шапка подставится из layout.js -->
+
+    <div class="main-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-box">
+          <div class="sidebar-title">Криптография</div>
+          <ul class="sidebar-menu">
+            <li><a href="#address-check">Проверка баланса BTC</a></li>
+            <li><a href="#puzzles">Задачи Bitcoin Puzzle</a></li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="breadcrumbs">
+          <a href="index.html">Главная</a> &raquo; Bitcoin и криптография
+        </div>
+
+        <h2>Блокчейн Bitcoin: проверка адреса и криптографические задачи</h2>
+
+		
+		
+
+        <!-- Блок 1: Мини-клиент mempool.space с резервным API -->
+        <div class="btc-card" id="address-check">
+          <h3>Проверка баланса кошелька (mempool.space / blockstream)</h3>
+          <p class="intro-text">
+            Введите публичный адрес Bitcoin, чтобы узнать текущий баланс, или перейдите напрямую в обозреватель блокчейна.
+          </p>
+
+          <div class="btc-search-row">
+            <input type="text" id="btcAddressInput" class="btc-input" 
+                   placeholder="Введите BTC-адрес..." 
+                   oninput="updateDirectLink()">
+            <button class="btn-btc" onclick="checkBtcAddress()">Проверить баланс</button>
+            
+            <!-- Прямая кнопка-ссылка видна всегда -->
+            <a id="directMempoolBtn" href="https://mempool.space" target="_blank" rel="noopener" 
+               class="mempool-link" style="margin-top: 0; display: inline-flex; align-items: center;">
+              Открыть на mempool.space &rarr;
+            </a>
+          </div>
+
+          <div class="sample-links">
+            Примеры для теста:
+            <a onclick="setSampleAddress('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')">Генезис-адрес Сатоши</a>
+            <a onclick="setSampleAddress('1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF')">Крупный архивный кошелёк</a>
+            <a onclick="setSampleAddress('13zb1hQbWVsc2S7ZTZnP2G4undNNpdh5so')">Адрес Bitcoin Puzzle (#66)</a>
+          </div>
+
+          <div id="btcStatus" style="font-size: 13px; font-weight: bold; color: #b22222;"></div>
+
+          <!-- Блок вывода статистики по адресу -->
+          <div id="btcResult" class="result-box">
+            <div>Адрес: <code id="resAddr" style="word-break: break-all;"></code></div>
+            <div style="margin: 6px 0;">
+              Текущий баланс: <span class="balance-big" id="resBtc">0.00000000 BTC</span>
+              <span style="color: #666; font-size: 13px;">(<span id="resSat">0</span> sat)</span>
+            </div>
+            <div id="resUnconfirmed" style="font-size: 13px; color: #d97b0c;"></div>
+            <div>Всего транзакций: <b id="resTxCount">0</b> (получено: <span id="resFunded">0</span> BTC, отправлено: <span id="resSpent">0</span> BTC)</div>
+            <div style="font-size: 11px; color: #777; margin-top: 6px;">Источник данных: <span id="resSource">mempool.space</span></div>
+          </div>
+        </div>
+
+		
+		
+		
+        <!-- Блок 2: Раздел под программу решения Bitcoin Puzzles -->
+        <div class="btc-card" id="puzzles">
+          <h3>Алгоритмические задачи: Bitcoin Puzzle Transaction</h3>
+          <p class="intro-text">
+            <b>Bitcoin Puzzle</b> — известная криптографическая головоломка 2015 года, в которой призовые средства распределены по адресам, чьи приватные ключи намеренно ограничены заданным количеством бит (от 1 до 256 бит). Это наглядный учебный полигон для изучения эллиптической криптографии (secp256k1), хеш-функций SHA-256 / RIPEMD-160 и алгоритмов оптимизации перебора (например, метода «шаг младенца — шаг великана» или ро-метода Полларда).
+          </p>
+
+          <h4>Демонстрационная программа поиска / генерации адреса</h4>
+          <p style="font-size: 13px; color: #444;">
+            Здесь вы можете разместить исходный код вашей утилиты, ссылку на скачивание исполняемого файла или интерактивный веб-модуль.
+          </p>
+
+          <pre class="code-block"># Пример заготовки: структура диапазона ключей для N-битного пазла
+def get_puzzle_range(bits: int):
+    low = 1 << (bits - 1)       # 2^(N-1)
+    high = (1 << bits) - 1      # 2^N - 1
+    return low, high
+
+n = 66
+start_key, end_key = get_puzzle_range(n)
+print(f"Диапазон для #{n} пазла (HEX):")
+print(f"От: {hex(start_key)}")
+print(f"До: {hex(end_key)}")
+print(f"Всего ключей в пространстве: {end_key - start_key + 1:,}")</pre>
+        </div>
+
+		
+		
+      </main>
+    </div>
+
+    <!-- Подвал подставится из layout.js -->
+  </div>
+
+  <script src="layout.js"></script>
+
+
+
+  <script>
+    // Обновляем прямую ссылку на mempool.space обычным сложением строк
+    function updateDirectLink() {
+      const addr = document.getElementById("btcAddressInput").value.trim();
+      const btn = document.getElementById("directMempoolBtn");
+      if (addr) {
+        btn.href = "https://mempool.space/address/" + encodeURIComponent(addr);
+      } else {
+        btn.href = "https://mempool.space/";
+      }
+    }
+
+    function setSampleAddress(addr) {
+      document.getElementById("btcAddressInput").value = addr;
+      updateDirectLink();
+      checkBtcAddress();
+    }
+
+	
+    <!-- ------------------------------------------------------------------ -->
+	
+	
+    async function checkBtcAddress() {
+      const addr = document.getElementById("btcAddressInput").value.trim();
+      const statusEl = document.getElementById("btcStatus");
+      const resultBox = document.getElementById("btcResult");
+
+      updateDirectLink();
+
+      if (!addr) {
+        statusEl.style.color = "#b22222";
+        statusEl.textContent = "Введите корректный Bitcoin-адрес.";
+        resultBox.style.display = "none";
+        return;
+      }
+
+      statusEl.style.color = "#003366";
+      statusEl.textContent = "Запрос данных из блокчейна...";
+      resultBox.style.display = "none";
+
+      const encodedAddr = encodeURIComponent(addr);
+
+      // Собираем URL безопасно по частям, чтобы пути не терялись при копировании
+      const mempoolHost = "https://" + "mempool.space";
+      const targetUrl = [mempoolHost, "api", "address", encodedAddr].join("/");
+
+      const blockstreamHost = "https://" + "blockstream.info";
+      const blockstreamUrl = [blockstreamHost, "api", "address", encodedAddr].join("/");
+
+      const codetabsBase = "https://" + "https://codetabs.com";
+      const alloriginsBase = "https://" + "api.allorigins.win/get";
+
+      const channels = [
+        {
+          name: "mempool.space (прямой)",
+          url: targetUrl,
+          isWrapped: false
+        },
+        {
+          name: "codetabs -> mempool.space",
+          url: codetabsBase + "?quest=" + encodeURIComponent(targetUrl),
+          isWrapped: false
+        },
+        {
+          name: "allorigins -> mempool.space",
+          url: alloriginsBase + "?url=" + encodeURIComponent(targetUrl),
+          isWrapped: true
+        },
+        {
+          name: "codetabs -> blockstream.info",
+          url: codetabsBase + "?quest=" + encodeURIComponent(blockstreamUrl),
+          isWrapped: false
+        }
+      ];
+
+      let data = null;
+      let usedSource = "";
+      let errorLog = [];
+
+      for (const ch of channels) {
+        try {
+          const response = await fetch(ch.url);
+          if (!response.ok) {
+            errorLog.push(ch.name + ": HTTP " + response.status);
+            continue;
+          }
+
+          if (ch.isWrapped) {
+            const wrapper = await response.json();
+            if (wrapper && wrapper.contents) {
+              if (wrapper.contents.includes("Invalid Bitcoin address")) {
+                statusEl.style.color = "#b22222";
+                statusEl.textContent = "Ошибка: неверный формат Bitcoin-адреса.";
+                return;
+              }
+              data = JSON.parse(wrapper.contents);
+              usedSource = ch.name;
+              break;
+            }
+          } else {
+            const rawText = await response.text();
+            if (rawText.includes("Invalid Bitcoin address")) {
+              statusEl.style.color = "#b22222";
+              statusEl.textContent = "Ошибка: неверный формат Bitcoin-адреса.";
+              return;
+            }
+            data = JSON.parse(rawText);
+            usedSource = ch.name;
+            break;
+          }
+        } catch (e) {
+          errorLog.push(ch.name + ": " + e.message);
+        }
+      }
+
+      if (!data || !data.chain_stats) {
+        statusEl.style.color = "#b22222";
+        statusEl.innerHTML = "Не удалось получить баланс.<br>" +
+          "<span style='font-size:11px; color:#555;'>Детали: " + errorLog.join(" | ") + "</span><br>" +
+          "Откройте полную статистику по синей кнопке <b>«Открыть на mempool.space &rarr;»</b>.";
+        return;
+      }
+
+      const fundedSat = data.chain_stats.funded_txo_sum;
+      const spentSat = data.chain_stats.spent_txo_sum;
+      const balanceSat = fundedSat - spentSat;
+      const balanceBtc = (balanceSat / 1e8).toFixed(8);
+      const mempoolSat = data.mempool_stats.funded_txo_sum - data.mempool_stats.spent_txo_sum;
+      const txCount = data.chain_stats.tx_count + data.mempool_stats.tx_count;
+
+      document.getElementById("resAddr").textContent = data.address || addr;
+      document.getElementById("resBtc").textContent = balanceBtc + " BTC";
+      document.getElementById("resSat").textContent = balanceSat.toLocaleString("ru-RU");
+      document.getElementById("resTxCount").textContent = txCount;
+      document.getElementById("resFunded").textContent = (fundedSat / 1e8).toFixed(8);
+      document.getElementById("resSpent").textContent = (spentSat / 1e8).toFixed(8);
+      document.getElementById("resSource").textContent = usedSource;
+
+      const unconfEl = document.getElementById("resUnconfirmed");
+      if (mempoolSat !== 0) {
+        const sign = mempoolSat > 0 ? "+" : "";
+        unconfEl.textContent = "В мемпуле (ожидает подтверждения): " + sign + (mempoolSat / 1e8).toFixed(8) + " BTC";
+      } else {
+        unconfEl.textContent = "";
+      }
+
+      statusEl.textContent = "";
+      resultBox.style.display = "block";
+    }
+
+	
+	
+    <!-- ------------------------------------------------------------------ -->
+	
+		
+	
+    document.getElementById("btcAddressInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        checkBtcAddress();
+      }  
+    });
+	
+  </script>
+  
+  
+  
+  
+  
+</body>
+</html>
+
+  
+  

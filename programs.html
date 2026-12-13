@@ -154,6 +154,8 @@
 
   <script>
   
+  
+  
     const tclExamples = {
       basics: `# 1. Основы: процедуры, условия и циклы
 proc factorial {n} {
@@ -280,120 +282,74 @@ puts "Максимальная цепочка из X: $max_len"`
       }
     }
 
+
     function clearConsole() {
       outputEl.textContent = "";
     }
+  </script> <!-- <--- УБЕДИТЕСЬ, ЧТО ЭТОТ ЗАКРЫВАЮЩИЙ ТЕГ ЕСТЬ ПЕРЕД REQUIRE.JS -->
 
-    let waclInstance = null;
+  <!-- Подключаем официальный RequireJS -->
+  <!-- <script src="https://cloudflare.com"></script> -->
+  
+  <!-- <script src="wacl/require.min.js"></script> -->
+  <script src="require.js"></script>
 
-	    // Заглушка для AMD-модуля wacl.js (с поддержкой require и exports)
-    window.define = function(deps, factory) {
-      if (typeof deps === "function") {
-        factory = deps;
-        deps = [];
+
+  <script>
+    let tclInterp = null;
+
+    // Указываем RequireJS точное имя модуля "tcl/wacl", которое зашито внутри wacl.js
+    require.config({
+      paths: {
+        "tcl/wacl": "wacl/wacl"
       }
-      const exportsObj = {};
-      const requireFn = function() { return {}; };
+    });
 
-      const args = (Array.isArray(deps) ? deps : []).map(dep => {
-        if (dep === "require") return requireFn;
-        if (dep === "exports") return exportsObj;
-        return {};
-      });
-
-      const res = factory.apply(null, args);
-      const WaclFactory = res || exportsObj.default || exportsObj;
-      initWaclEngine(WaclFactory);
+    // На случай, если wacl.js ищет .wasm и .data относительно себя или корня
+    var Module = {
+      locateFile: function(path) {
+        return "wacl/" + path;
+      }
     };
-    window.define.amd = true;
 
-	
-    function initWaclEngine(WaclFactory) {
-      // Выводим в чёрное окно на странице, что именно вернул файл wacl.js
-      outputEl.textContent = "Диагностика WaclFactory:\n";
-      outputEl.textContent += "Тип: " + typeof WaclFactory + "\n";
-      if (WaclFactory && typeof WaclFactory === "object") {
-        outputEl.textContent += "Ключи объекта: " + Object.keys(WaclFactory).join(", ") + "\n";
-      }
+    require(["tcl/wacl"], function(wacl) {
+      wacl.onReady(function(interp) {
+        tclInterp = interp;
 
-      const moduleConfig = {
-        locateFile: function(path) {
-          return "wacl/" + path;
-        },
-        print: function(text) {
-          appendOutput(text);
-        },
-        printErr: function(text) {
-          appendOutput("[Ошибка] " + text, true);
-        },
-        onRuntimeInitialized: function() {
-          statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
-          statusEl.style.color = "#2e7d32";
-          runBtn.disabled = false;
-          outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
-        }
-      };
+        // Перенаправляем стандартный вывод и ошибки Tcl прямо в наше чёрное окно
+        interp.stdout = function(val) {
+          appendOutput(val);
+        };
+        interp.stderr = function(val) {
+          appendOutput("[Ошибка] " + val, true);
+        };
 
-      // Пробуем автоматически найти и запустить инициализатор
-      let initFn = null;
-      if (typeof WaclFactory === "function") {
-        initFn = WaclFactory;
-      } else if (WaclFactory && typeof WaclFactory === "object") {
-        // Ищем первую подходящую функцию (например, Wacl, createWacl, default и т.д.)
-        for (const key of Object.keys(WaclFactory)) {
-          if (typeof WaclFactory[key] === "function") {
-            outputEl.textContent += "Пробуем запустить функцию: " + key + "\n";
-            initFn = WaclFactory[key];
-            break;
-          }
-        }
-      }
-
-      if (initFn) {
+        // Пытаемся переключить внутреннюю кодировку канала stdout и системы в utf-8
         try {
-          const res = initFn(moduleConfig);
-          if (res && typeof res.then === "function") {
-            res.then(inst => {
-              waclInstance = inst;
-              statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
-              statusEl.style.color = "#2e7d32";
-              runBtn.disabled = false;
-              appendOutput("Интерпретатор Tcl готов!");
-            });
-          } else {
-            waclInstance = res || moduleConfig;
-          }
-        } catch (err) {
-          appendOutput("Ошибка при запуске: " + err.message, true);
-        }
-      }
-    }
+          interp.Eval("encoding system utf-8; fconfigure stdout -encoding utf-8; fconfigure stderr -encoding utf-8");
+        } catch (e) {}
+		
+		
+        statusEl.textContent = "Готово (Tcl 8.6 Wasm)";
+        statusEl.style.color = "#2e7d32";
+        runBtn.disabled = false;
+        outputEl.textContent = "Интерпретатор Tcl готов. Выберите пример и нажмите «Выполнить код».\n";
+      });
+    });
 
-	
     function runTclCode() {
+      if (!tclInterp) return;
       const code = codeArea.value;
       clearConsole();
-      const mod = waclInstance || window.Module;
 
       try {
-        if (mod && typeof mod.eval === "function") {
-          const res = mod.eval(code);
-          if (res !== undefined && res !== "") appendOutput("=> " + res);
-        } else if (mod && typeof mod.ccall === "function") {
-          const status = mod.ccall("Tcl_Eval", "number", ["string"], [code]);
-          const resultStr = mod.ccall("Tcl_GetStringResult", "string", [], []);
-          if (resultStr && resultStr.trim() !== "") {
-            if (status !== 0) {
-              appendOutput("Ошибка выполнения:\n" + resultStr, true);
-            } else {
-              appendOutput("=> " + resultStr);
-            }
-          }
-        } else {
-          appendOutput("Модуль загружен. Доступные ключи: " + Object.keys(mod || {}).join(", "), true);
+        // Вызываем родной метод interp.Eval из примера автора
+        const res = tclInterp.Eval(code);
+        if (res !== undefined && res !== null && String(res).trim() !== "") {
+          appendOutput("=> " + res);
         }
       } catch (e) {
-        appendOutput("Ошибка выполнения Tcl: " + e.message, true);
+        appendOutput("Ошибка выполнения Tcl:\n" + (e.errorInfo || e.message || e), true);
       }
     }
 
@@ -403,11 +359,8 @@ puts "Максимальная цепочка из X: $max_len"`
       }
     });
   </script>
-
-
-	<script src="wacl/wacl.js"></script>
-  
 </body>
 </html>
-	
-	  
+ 
+ 
+  

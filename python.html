@@ -120,6 +120,8 @@
 
         <h2>Онлайн-интерпретатор Python 3</h2>
 
+		
+		
         <div class="program-card" id="py-wasm">
           <h3>Среда выполнения Python 3 (Pyodide WebAssembly)</h3>
           <p class="intro-text">
@@ -129,6 +131,7 @@
           <!-- Выпадающий список примеров -->
           <div class="editor-toolbar">
             <label for="exampleSelect"><b>Учебный пример:</b></label>
+			
             <select id="exampleSelect" class="example-select" onchange="loadExample()">
               <option value="basics">1. Основы: функции, циклы и f-строки</option>
               <option value="lists">2. Списки и генераторы списков (List Comprehension)</option>
@@ -142,8 +145,8 @@
           <textarea id="pyCode" class="wasm-editor" rows="13"></textarea>
 
           <div class="wasm-controls">
-            <button id="runBtn" class="btn-run" onclick="runPythonCode()" disabled>▶ Выполнить код</button>
-            <button class="btn-clear" onclick="clearConsole()">Очистить вывод</button>
+            <button id="runBtn" class="btn-run"   onclick="runPythonCode()" disabled>▶ Выполнить код</button>
+            <button             class="btn-clear" onclick="clearConsole()">Очистить вывод</button>
             <span id="wasmStatus" class="status-badge">Загрузка Python (Pyodide)...</span>
           </div>
 

@@ -1,9 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
+	
   // 1. Вставляем шапку и меню в начало контейнера
   const headerHTML = `
     <header class="header">
       <div class="header-top">
-        <h1>Преподавание, наука и жизнь</h1>
+        <h1>Алгоритмы и информатика</h1>
+		
         <div class="search-box">
           <input type="text" id="searchInput" placeholder="Поиск по странице..." onkeyup="filterContent()">
           <button type="button" onclick="filterContent()">Найти</button>
@@ -16,6 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <a href="oge.html">ОГЭ</a>
         <a href="programs.html">Tcl (Wasm)</a>
         <a href="python.html">Python (Wasm)</a>
+		<a href="bitcoin.html">Bitcoin и криптография</a>
      </nav>
 
     </header>
